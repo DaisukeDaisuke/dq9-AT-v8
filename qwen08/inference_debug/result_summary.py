@@ -38,6 +38,7 @@ def main(p):
     abl=a['order'][0]
     print('BEST',best,'ABL',abl,'DEV_RULE',s['dev'][best],a['dev'][abl])
     for split in ('real','fresh','events'):
+        if split not in s['splits']:continue
         print('---',split)
         for k in (best,'4-angle+8-angle','8-angle','baseline','baseline_plus_qwen'):
             if k in s['splits'][split]:
@@ -51,6 +52,9 @@ def main(p):
     print('ATLAS_HYBRID candidates',len(hybrid['candidates']), 'adds',sum(x['approve']for x in hybrid['candidates']))
     for r in ('18','26'):
         print('ATLAS_HYBRID',r,hybrid['before'][r]['typed'],hybrid['after'][r]['typed'],hybrid['after'][r]['position'])
+    if (p/'atlas-null-calibrated.json').exists():
+        null=read(p,'atlas-null-calibrated.json')
+        print('ATLAS_NULL_CALIBRATED',len(null['accepted']),[null['hybrid'][r]['typed']for r in ('18','26')])
     for record in rows(p,'atlas-full.jsonl'):
         print('ATLAS',record['split'],record['index'],record['time'],record['typed'],record['correct'])
     for k in ('official-direct.jsonl','official-far-extra.jsonl','intervention-private.jsonl'):
