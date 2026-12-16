@@ -20,3 +20,11 @@
 !/repro/start.sh
 !/repro/summarize.py
 !/repro/vit.py
+
+!/restore.sh
+!/assets-restore.json
+!/requirements-restore.txt
+!/repro/restore_assets.py
+!/repro/restore_smoke.py
+!/repro/export_recipe.py
+!/requirements-torch-cpu.txt
