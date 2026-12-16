@@ -44,3 +44,5 @@ python3 repro/detect.py --head local-head.npz --fit out/head_1_11.json --image /
 ## Scope of future debugging
 
 The source of truth for directly tracing inference through model tensors is the [official Qwen/Qwen3.5-0.8B checkpoint](https://huggingface.co/Qwen/Qwen3.5-0.8B); keep the existing Unsloth Q4 GGUF as a comparison. Diagnose where a missed enemy loses its signal along the inference path and fix the cause. This is not a request for additional training, including LoRA or QLoRA. There is no such debug run in this initial backup. Ternary quantization has not been tested in this snapshot. The intended output is usable enemy location and species; the spatial head in this snapshot outputs location candidates only.
+
+For the later official-checkpoint comparison and inference interventions, start with [inference_debug/README.md](inference_debug/README.md). The directory is also source only.
