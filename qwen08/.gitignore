@@ -1,0 +1,22 @@
+# Source-only backup: deny unlisted files even if generated beside the code.
+*
+!/.gitignore
+!/README.md
+!/repro/
+/repro/*
+!/repro/bench.sh
+!/repro/chat.py
+!/repro/common.py
+!/repro/compact.py
+!/repro/compact.sh
+!/repro/detect.py
+!/repro/far.py
+!/repro/far.sh
+!/repro/head.py
+!/repro/int8.sh
+!/repro/prepare.py
+!/repro/solo.py
+!/repro/solo.sh
+!/repro/start.sh
+!/repro/summarize.py
+!/repro/vit.py
