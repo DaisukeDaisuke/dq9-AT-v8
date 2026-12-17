@@ -108,3 +108,40 @@ test_support4.py は4つの診断画面をラベル参照なしの実行経路�
 ## 同一映像の主比較
 
 主評価は220時点・130対象、同種かつ出力中心が目視枠内、正解／余計／見逃し。3.8・10層→4・10層で単画像メタルは8/5/1→8/8/1、3.8・20層→4・20層は9/14/0→9/27/0。「！」と過去確認後のメタルは10層で8/0/1→6/0/3、20層で9/5/0→9/10/0。メタル誤報を減らす目的では単純置換を推奨しない。ただし20層の過去確認後に限って全種の合計は122/37/8→125/32/5に改善。候補の取り方と何を誤報とするかは分けて比較する。事後の投票追加は本比較とは別。
+
+## 第0〜20層の信号と候補層を検証する
+
+この節は基準の10・20層を上書きしない別実験。層番号は入力部を0、transformer blockを1始まりで数える。110は第10層Attentionの残差加算直後・MLP前。各タップはROM見本も同じ位置から読み出す。照合や棄却条件、入力時刻、上下画面の選択を変えない。
+
+~~~sh
+# 公式の固定20層を両方用意。モデルごとに別Python環境を使う。
+# --cache は明示した空の非公開ディレクトリに作られる再生成可能な特徴キャッシュ。
+python3 trace_depth.py --model 4 --probes depth_probe.json --cache q4_private_cache --out depth4_trace.json
+python3 trace_depth.py --model 38 --probes depth_probe.json --cache q38_private_cache --out depth38_trace.json
+python3 choose_depth.py
+# depth_choice.json の候補タップを指定。保存済みの10・20を併用する場合はその2点だけ省略可。
+python3 trace_depth.py --model 4 --points N1 N2 110 --loaded-depth 20 --cache q4_private_cache --out depth4_fields.json
+python3 trace_depth.py --model 38 --points N1 N2 110 --loaded-depth 20 --cache q38_private_cache --out depth38_fields.json
+python3 score_depth.py
+python3 depth_metrics.py
+python3 test_depth.py
+~~~
+
+N1、N2は例示用の記号。実際には固定した各候補深さを全て指定する。depth_probe.jsonには2本から選んだメタル正例5、既知の岩誤報5、壁際誤報5の固定枠が入る非公開入力。推論には読み込まない。これらだけで候補を選択し、未選択の別2本100時点を別枠で採点する。選択に使った録画と従来事前に見た10・20層の成績に由来する選択バイアスは残る。見逃し一覧は人の位置確認前である。
+
+メタルセルの正例への類似度s、背景への類似度n、次善の非メタルへの類似度rを分けて計測する。可読性の指標は(s−n)/(1−n)、種競合はs−r。各出力に合う見本で閾値と成分を測る検査と、ブロック末の見本を固定し、入力→Attention→MLPの各出力を直接当てる検査を区別する。ブロック末の残差和を確認し、各線形射影の入力活性×出力方向の重みまで照合する。残差の寄与は、孤立セル基準に対応した固定方向p−0.75nと、ブロック末の正規化分母で算出する。層表の3種分点は調整ルールではない。residual_depth.pyは最初の確認通過点だけを観測し、問い合わせ側のAttentionまたはMLP残差を一時的に抜いた対照を出す。参照表・元重みは変更しない。
+
+patch_depth4.pyは追加学習ではなく、単一の既知の見逃しのMLP入力とROM正負見本を用いた、Qwen3.8の決定論的な半ステップの移植。元のFC2を触らず、問い合わせの推論時だけランク1の出力差分を足す。参照表はいずれもパッチなし。別フラグで外せる。差分NPZは公開物ではない。
+
+~~~sh
+python3 patch_depth4.py --probes depth_probe.json --edit-file private_edit.npz --cache q4_private_cache --out depth4_edited.json
+python3 patch_depth4.py --edit-file private_edit.npz --disable --cache q4_private_cache --out depth4_off.json
+python3 depth_metrics.py --patch depth4_edited.json
+~~~
+
+fog_ds_story.pyは、すでに所有・許可されたDeSmuMEのローカル再生を同じセーブ状態で二度起動する。元ROMやセーブを改変せず、別プロセスの描画レジスタ内のEnableFogだけを変える。元MKVと同じセーブ状態は復元できないため、対照は同マップの別再生。fog_native_score.pyはこのペアを未変更の同じ画像照合に入れる。fog_depth.pyは元MKV側で同じ画素へ一定の薄いベールを加減した感度検査。こちらはエンジンのフォグ実験ではない。
+
+evidence_depth.pyで確認PDFを出力するときは、非公開の採点ファイル・用意済み元フレーム・前後画面を使う。前後画面は注釈用で、未来を推論に使わない。adjacent_depth.pyで追加した近傍ケースは220に加えない。人の確認をまだ受けていない枠や、もともと位置ラベルに異論のあった例を、モデルの確定エラーとしては扱わない。
+
+
+通常版を選べるかは、公式の固定リビジョンQwen/Qwen4-35B-A3Bに対してcompare_original4.pyで確認できる。元版のsafetensorsヘッダから範囲を求める。元版に対してFP8版のオフセットを流用しない。単体で21テンソルの例、--all-prefixを付けたときに採用する243テンソル全件をHTTP 206で検証。本文のデータはSHA-256演算後に破棄する。言語部や21〜27層・mergerのバイト比較を意味しない。
