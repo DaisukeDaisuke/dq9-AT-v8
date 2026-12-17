@@ -122,3 +122,29 @@ python3 confirm10.py --mkv /path/to/clip.mkv --ticks 989 1043 --out clip_result.
 ~~~
 
 test_confirm10.py は保存された14時点の直近2枚をこの実行版で入力し、個別に記録した判定結果と種・座標が一致するか検査。時系列検証一式を作った後、test_confirm10.py、gate10.py の順に実行すれば追加の整合確認も行う。モデル内部の最新組のみに関しては同じ2枚を符号化すれば足りるため、実行版では古い2枚を復号しない。
+
+## 元を固定したコピーへの実験的な差分
+
+既定の検出器は変更しない。patch_copy.py は、10層版をRAMに2つ作り、第10ブロックの MLP 出力行列だけをコピー上で解析的に変更する。一度見逃しを見た画像の1セルを選んだ局所編集。トレーニング、勾配更新、総当たり、モデルの保存は行わない。選択例での改善を別動画での性能とは扱わない。推論時には正解表、フレーム時刻の条件分岐、種名、プロンプトは使わない。編集の作成時に限り、手元に保管した校正フレーム1枚と元の参照画像が必要。新しい動画を調べる場合も校正フレームは固定する。
+
+~~~sh
+# 10層の前処理、重み、元の私有入力パックを準備。ROMの指定は上記と同様。
+python3 patch_copy.py --fields old_500ms.png current.png --out edited.json
+python3 patch_copy.py --mkv /path/to/clip.mkv --ticks 1043 1165 --out edited_clip.json
+~~~
+
+高速再検証は下記。10層の特徴、参照索引、時系列の原実験を再現した後に実行する。私有再現資料に診断用のJSON、history/、patch_new/、目視採点表がある場合は、入力パックの展開後に gallery10.py、続いて下記の順に実行。QPATCH_CACHE は任意。省略時は作業場所の patch_features/ に非公開の一時特徴を作る。最初は空の保護ディレクトリを使うこと。約1.6GB必要。patch_time.py の時系列入力と patch_cache9.py の参照・クエリは第9層末まで変更なし。モデルを保存せずに同じ入力を第10層の編集前後で比較する。--cached-prefix を付けると patch_copy.py も同じ参照キャッシュを再利用できる。
+
+~~~sh
+python3 patch_probe10.py
+python3 patch_cache9.py
+python3 patch_time.py
+python3 patch_local.py
+# patch_new/ が手元になければ、MKVS 指定で patch_new_frames.py を先に実行する
+python3 patch_neighbours.py
+python3 patch_verify.py
+~~~
+
+patch_ops.py は編集式、行列のコピー前後のハッシュ検証、時間畳み込みの別実験。patch_neighbours.py は編集の基準とした画像を含めず、近い時刻の22画像を処理してから、別途保管した patch_new_truth.json を使って対象IDだけを集計する。patch_verify.py は保存済み出力からの再採点のみ（NumPy/SciPy）。results/patch_scores.json は処理後の数値のみで、重みの差分・活性値のベクトル・判定用ラベルは含めない。遠い時刻、別の映像やROM環境での汎化性能は未確認。
+
+patch_review.py は追加22画面の当初の採点と再確認を併記する検査。私有の patch_review_truth.json が必要。元の220時点の採点・出力には影響しない。

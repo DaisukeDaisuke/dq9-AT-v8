@@ -4,9 +4,10 @@ from pathlib import Path
 PY='''audit_paths branch bundle_inputs capture causal compare compare_max detect download download_fp8 evaluate export_inputs
 footprint frames10 intervene make_refs metal metal_control metal_erasure position prepare probe_fp8 reference_recipe references
 release retrieval singletons smoke summarize ten ten_audit ten_trace tower trace514 transfer10 verify_prefix
-context10 confirm10 test_confirm10 cross4 diagnose10 frames_context gallery10 gate10 ghost10 history icon10 rom_icon temporal10'''.split()
+context10 confirm10 test_confirm10 cross4 diagnose10 frames_context gallery10 gate10 ghost10 history icon10 rom_icon temporal10
+patch_copy patch_ops patch_probe10 patch_time patch_cache9 patch_local patch_new_frames patch_neighbours patch_verify patch_review'''.split()
 PRED='''prefix9 prefix9_footprint shared9 attention10 attention10_footprint prefix10 prefix10_footprint prefix12 prefix12_support
-prefix12_footprint project514 edgecut12 metal_drop3 max209'''.split()
+prefix12_footprint project514 edgecut12 metal_drop3 max209 patch_raw patch_icon patch_confirmed patch_confirmed_skew'''.split()
 def obj(f):return json.loads(Path(f).read_bytes())
 def safe_numbers(o):
     if isinstance(o,dict):
@@ -80,6 +81,18 @@ def run(root,docs='README-public.md'):
     if Path('confirmed_scores209.json').exists():causal['confirmed_scores209']=obj('confirmed_scores209.json')
     if Path('confirmed14.json').exists():causal['confirmed14']=obj('confirmed14.json')
     if causal:safe_numbers(causal);emit('results/temporal_scores.json',causal)
+    if Path('patch_local_result.json').exists():
+        d=obj('patch_local_result.json');n=obj('patch_neighbours.json');t=obj('patch_time.json')
+        e={k:d[k]for k in ('patch','original','metrics','cell','changed','temporal')}
+        e['baseline_changes']=len(d['baseline_replay_differences'])
+        e['control']={k:v for k,v in d['control'].items()if k!='changed'}
+        e['neighbours']={k:n[k]for k in ('controls','novel_pixels','changed','scores')}
+        e['neighbours']['predictions']={k:{x:r[x]for x in ('base','copy','changed')}for k,r in n['records'].items()}
+        e['time']={k:{z:v[z]for z in ('tp','fp','fn')}for k,v in t['comparison'].items()}
+        e['time']['transfer']=t['transfer']
+        e['time']['with_confirmation']=t['static_with_icon_and_skew_confirmation']
+        e['neighbours']['review']=obj('patch_review.json')
+        safe_numbers(e);emit('results/patch_scores.json',e)
     files=sorted(q for q in root.rglob('*')if q.is_file())
     put('PUBLIC.sha256',''.join(hashlib.sha256(q.read_bytes()).hexdigest()+'  '+q.relative_to(root).as_posix()+'\n' for q in files))
     print('public files',len(files)+1,'code',len(PY),'bytes',sum(q.stat().st_size for q in files))
