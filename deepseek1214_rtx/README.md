@@ -21,13 +21,13 @@ python -m venv .venv
 # Linux: use .venv/bin/python for every subsequent invocation;
 # Windows: use .venv\\Scripts\\python.exe.
 .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
-.venv/bin/python -m pip install tensorrt-rtx==1.7.1.116
+.venv/bin/python -m pip install --only-binary=:all: tensorrt-rtx-cu13-bindings==1.7.1.116 tensorrt-rtx-cu13-libs==1.7.1.116
 .venv/bin/python rtx_1214.py probe
 ```
 
 Only the platform-matching vendor runtime and bindings are needed.
 No SDK CLI, PyCUDA, ONNX Runtime, training stack or container daemon is used.
-`tensorrt-rtx` 1.7.1.116 depends on NVIDIA's CUDA 13 package; check your version/driver.
+The checked runtime and bindings are NVIDIA TensorRT for RTX 1.7.1.116 / CUDA 13; check the driver. The official `tensorrt-rtx` convenience package is optional.
 CUDA access from Python requires both an appropriate PyTorch build and a device.
 CPU-only AOT is not GPU inference.
 
@@ -69,8 +69,7 @@ Work with a private copy of any engine/cache. No WebSocket or v7 change in this 
 
 ONNX export and checker completed on a CPU cloud host for the official 15-layer
 FP32 static prefix. The export wrapper and original model gave exact equal
-PyTorch outputs on the private verification frame. This is not proof of equal
-TensorRT output. The cloud had no NVIDIA device nodes, no CUDA-visible device, and
+PyTorch outputs on the private verification frame. The graph also built successfully as an RTX engine via NVIDIA's CPU-only AOT (779,294,284 bytes), independently of GPU replay. This is not proof of equal TensorRT device output. The cloud had no NVIDIA device nodes, no CUDA-visible device, and
 a CPU-only PyTorch build: no RTX frame inference or speed is reported here.
 Outdoor numbers in the separate aggregate are from previously saved CPU outputs,
 not from TensorRT for RTX. Wollo field species are from the

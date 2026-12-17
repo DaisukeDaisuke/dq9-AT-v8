@@ -1,0 +1,168 @@
+{
+ "gpu": false,
+ "model": "1214 original 15",
+ "manual_labels_provisional": true,
+ "total_inference": 35,
+ "scored": 33,
+ "positive": 14,
+ "by_species": {
+  "1": 8,
+  "57": 6
+ },
+ "no_metal_truth": true,
+ "visible_cases_are_timepoints_not_distinct_monsters": true,
+ "gallery": {
+  "new_rom_reference_images": 96,
+  "empty_at_patch_coverage": 7,
+  "new_rom_descriptors": 407,
+  "rom_ids": [
+   1,
+   23,
+   32,
+   56,
+   57,
+   63
+  ],
+  "original_checkpoint_unchanged": true
+ },
+ "variants": {
+  "previous": {
+   "raw": {
+    "typed_point": [
+     0,
+     4,
+     14
+    ],
+    "typed": [
+     0,
+     4,
+     14
+    ],
+    "loc_point": [
+     4,
+     0,
+     10
+    ]
+   },
+   "icon": {
+    "typed_point": [
+     0,
+     4,
+     14
+    ],
+    "typed": [
+     0,
+     4,
+     14
+    ],
+    "loc_point": [
+     4,
+     0,
+     10
+    ]
+   },
+   "matched_by_species": {
+    "1": [
+     0,
+     8
+    ],
+    "57": [
+     0,
+     6
+    ]
+   }
+  },
+  "enroll_six": {
+   "raw": {
+    "typed_point": [
+     8,
+     1,
+     6
+    ],
+    "typed": [
+     8,
+     1,
+     6
+    ],
+    "loc_point": [
+     9,
+     0,
+     5
+    ]
+   },
+   "icon": {
+    "typed_point": [
+     8,
+     1,
+     6
+    ],
+    "typed": [
+     8,
+     1,
+     6
+    ],
+    "loc_point": [
+     9,
+     0,
+     5
+    ]
+   },
+   "matched_by_species": {
+    "1": [
+     8,
+     8
+    ],
+    "57": [
+     0,
+     6
+    ]
+   }
+  },
+  "enc_union_only": {
+   "raw": {
+    "typed_point": [
+     10,
+     1,
+     4
+    ],
+    "typed": [
+     8,
+     3,
+     6
+    ],
+    "loc_point": [
+     10,
+     1,
+     4
+    ]
+   },
+   "icon": {
+    "typed_point": [
+     10,
+     1,
+     4
+    ],
+    "typed": [
+     8,
+     3,
+     6
+    ],
+    "loc_point": [
+     10,
+     1,
+     4
+    ]
+   },
+   "matched_by_species": {
+    "1": [
+     8,
+     8
+    ],
+    "57": [
+     2,
+     6
+    ]
+   }
+  }
+ }
+}

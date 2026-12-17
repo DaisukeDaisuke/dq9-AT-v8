@@ -1,0 +1,33 @@
+{
+ "official_revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
+ "prefix_layers": 15,
+ "input_shape": [
+  1530,
+  3,
+  14,
+  14
+ ],
+ "output_shape": [
+  34,
+  45,
+  1024
+ ],
+ "build": "CPU-only AOT/default target",
+ "gpu_inference_performed": false,
+ "device_probe": {
+  "cuda_torch": null,
+  "cuda_available": false,
+  "cuda_devices": 0,
+  "rtx_version": "1.7.1.116",
+  "rtx_import_error": null,
+  "nvidia_smi": false,
+  "nvidia_device_nodes": []
+ },
+ "onnx_len": 774133909,
+ "engine_len": 779294284,
+ "onnx_sha256": "49a8a40a4f0c77acda622c05be74775d39ac3d71aafe1dc21ae8253ce15576bb",
+ "engine_sha256": "b89a26661e739a954ce89f83a351c8f14be1623bafd830e90355c51fe373c7fb",
+ "pytorch_wrapper_agreement": true,
+ "onnx_check": true,
+ "fps": null
+}
