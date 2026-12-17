@@ -81,3 +81,44 @@ ten.py は同じ前向き計算から第9層末・第10層MLP前・第10層末�
 
 元ファイルからの私有入力再生成は任意。prepare.py には MKVS と HFZIP、元の正解表との照合には RESCORE、任意の画素照合には CACHE を環境変数で渡す。reference_recipe.py は CORPUS と TWIN（以前の私有ROMリプレイ）。references.py を使う場合は ROMBANK も必要。export_inputs.py は TWIN から同一状態の表示あり・なしを取り出す。smoke.py は MKVS を指定して実ファイルと検出出力を照合。frames10.py は MKVS を指定して誤報の元画像と位置確認用PDFを私有領域にだけ生成。入力パックには小さな下画面だけがあり、無加工の元画面を書き出すにはMKV本体が別途必要。
 
+
+## 誤報・過去入力の追加検証
+
+実フレームを扱う検証はすべて非公開の作業場所で実行する。見本・入力・正解表は上記の専用パック、視覚部は10層以上、出力は ten.py と ten_audit.py の実行後を想定。動画とROMのパスは利用権のある手元のファイルを指定する。領域・時刻・ラベルの記録がない新規動画ではなく、既存の14件（該当IDの正解時点と旧誤報時点の和集合）に特化した検証である。出力判定後に対象を選んだ原因診断であり、独立検証ではない。
+
+~~~sh
+export MKVS=/path/to/mkvs
+export ROM=/path/to/jpn.nds
+python3 gallery10.py
+python3 history.py
+python3 context10.py
+python3 frames_context.py
+python3 diagnose10.py
+python3 rom_icon.py
+python3 icon10.py
+python3 icon10.py --vectors
+python3 temporal10.py
+python3 cross4.py
+python3 ghost10.py
+python3 gate10.py
+~~~
+
+gallery10.py は10層の参照ベクトルをローカルで再作成する。history.py は60fpsのMKVから 90、60、30フレーム前と現在を入力用に確定。context10.py と frames_context.py は別に前後の証跡を作る。diagnose10.py は誤報への投票ごとに同状態・同位置で敵だけを消したROM見本との類似度を比較し、また前後時刻を単独推論。ここでの後続観察は時間入力には使わない。history/ と context10/ が私有資料から復元済みなら、対応する2つの抽出は不要。顔やテキストを含み得る原フレームや動画断片、復号したスプライト、負例を含む画像や特徴、判定用ラベルは公開しない。
+
+rom_icon.py は日本版ROMのNitroFSから24×24の警告の吹き出しを読む。色・透明度をメモリ内で復号するだけで、素材ファイルは書き出さない。icon10.py はマスク内色相関0.8以上かつ候補中心が描画部分にあるとき除外する対照。--vectors は同じ10層でROMアイコンの参照を抽出し、アイコンが敵見本を上回るセルを投票対象から外す実験。両方式は別々に評価。いずれも結果確認後の仮説であり、標準の detect.py は変更していない。
+
+temporal10.py は各画像に同じ前処理を行い、Conv3Dの時間方向へ2枚ずつ並べる。公式視覚ブロックは2組の間でAttentionを分ける（native）。第10ブロックだけ2組間にAttentionを広げた実験（linked10）は独自変更。cross4.py は4枚を独立に第9層まで通した後、第10層だけ4枚間にAttentionを広げる独自変更。いずれも重みは不変。ghost10.py は前の1枚だけを独立入力した結果と照合。gate10.py は現在の単画像出力が時系列出力でも同種・同位置かを確認して落とすだけの外部処理。これはモデル内部の時間推論ではない。全220時点にあった対象IDの候補を全て検証しているため外部棄却のみは220時点を採点可能だが、時系列直接出力の比較は14時点のみに限る。
+
+results/temporal_scores.json は該当処理が完了している場合に収録。各条件の出力座標と集計で、正解枠は含めない。postevent は後続時刻を含む単画像の事後観察。各種の独自実験は前処理や時間入力の違いを明示するためのもので、モデル本体の公式動画ベンチマークではない。
+
+### 追加検証から分離した実行版
+
+confirm10.py は現画面の10層検出器と、0.5秒前＋現在の2枚を時間方向に結合した同じ視覚部を使用。物体の数も正解表も時刻表も入力しない。数値ID 3の候補だけ、現在の出力中心が2枚同時入力でも同じIDの枠内にある場合に残す。過去側の出力を単独で足すことはない。これは外部の確認処理で、動画4枚を見てモデルが直接採否を決める処理ではない。初期状態ではROMの「！」を独立した除外クラスとして照合する。--alerts pixels は色相関の対照、--alerts off はROMを使わない対照。評価済みの参照一式と10層の重みが必要。GPUは未測定。
+
+~~~sh
+export ROM=/path/to/jpn.nds
+python3 confirm10.py --fields old_500ms.png current.png --out result.json
+python3 confirm10.py --mkv /path/to/clip.mkv --ticks 989 1043 --out clip_result.json
+~~~
+
+test_confirm10.py は保存された14時点の直近2枚をこの実行版で入力し、個別に記録した判定結果と種・座標が一致するか検査。時系列検証一式を作った後、test_confirm10.py、gate10.py の順に実行すれば追加の整合確認も行う。モデル内部の最新組のみに関しては同じ2枚を符号化すれば足りるため、実行版では古い2枚を復号しない。

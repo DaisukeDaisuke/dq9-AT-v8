@@ -3,7 +3,8 @@ import json,hashlib,csv,sys,ast
 from pathlib import Path
 PY='''audit_paths branch bundle_inputs capture causal compare compare_max detect download download_fp8 evaluate export_inputs
 footprint frames10 intervene make_refs metal metal_control metal_erasure position prepare probe_fp8 reference_recipe references
-release retrieval singletons smoke summarize ten ten_audit ten_trace tower trace514 transfer10 verify_prefix'''.split()
+release retrieval singletons smoke summarize ten ten_audit ten_trace tower trace514 transfer10 verify_prefix
+context10 confirm10 test_confirm10 cross4 diagnose10 frames_context gallery10 gate10 ghost10 history icon10 rom_icon temporal10'''.split()
 PRED='''prefix9 prefix9_footprint shared9 attention10 attention10_footprint prefix10 prefix10_footprint prefix12 prefix12_support
 prefix12_footprint project514 edgecut12 metal_drop3 max209'''.split()
 def obj(f):return json.loads(Path(f).read_bytes())
@@ -30,9 +31,9 @@ def run(root,docs='README-public.md'):
         ast.parse(s)
         put(name,s)
     for k in ('.gitignore','requirements.txt'):put(k,Path(k).read_text())
-    put('README.md',Path(docs).read_text())
+    put('README.md',(Path(docs) if Path(docs).is_file()else Path('README.md')).read_text())
     for k in ('checkpoint','comparison','provenance'):emit(k+'.json',obj(k+'.json'))
-    for k in PRED+(['metal_transfer10']if Path('metal_transfer10.json').exists()else []):
+    for k in PRED+[v for v in ('metal_transfer10','icon_pixel','icon_vectors')if Path(v+'.json').is_file()]:
         d=obj(k+'.json')
         assert len(d)==(209 if k=='max209'else 226)
         arr={key:{'pred':r['pred']}for key,r in d.items()}
@@ -56,6 +57,29 @@ def run(root,docs='README-public.md'):
         summary['ten_diagnostic']=[dict(peak=q['peak'],retained_on_cut=q['retained_on_cut'],
          voters=[dict(sid=z['sid'],margin=z['m'],channel514=z['channel514'],terms=[dict(layer=t['layer'],margin=t['margin'],is_mlp=t['part']=='mlp')for t in z['terms']])for z in q['voters']])for q in log['extra']]
     safe_numbers(summary);emit('results/diagnostics.json',summary)
+    causal={}
+    for source in ('temporal10','cross4'):
+        if not Path(source+'.json').exists():continue
+        d=obj(source+'.json');assert len(d['records'])==14
+        causal[source]={'records':d['records'],'metal':{k:{f:v[f]for f in ('tp','fp','fn')}for k,v in d['metal'].items()}}
+        if 'kernel'in d:causal[source]['kernel']=d['kernel']
+    if Path('gate10.json').exists():
+        d=obj('gate10.json')
+        causal['gate10']={k:dict(scores=v['scores'],predictions=v['predictions'])for k,v in d.items()}
+        assert all(len(v['predictions'])==220 for v in d.values())
+    for tag in ('icon_pixel','icon_vectors'):
+        if Path(tag+'_stats.json').exists():
+            d=obj(tag+'_stats.json')
+            causal[tag]=dict(before=d['base'],after=d['alt'],changes=len(d['changes']))
+    if Path('diagnose10.json').exists():
+        d=obj('diagnose10.json')
+        causal['postevent']={k:dict(erasure=[{f:r[f]for f in ('changed','on','off','drop','other_negative')}for r in v['erasure']],context=v['context'])for k,v in d.items()}
+    if Path('ghost10.json').exists():
+        d=obj('ghost10.json')
+        causal['previous_only']={k:v['previous']for k,v in d.items()}
+    if Path('confirmed_scores209.json').exists():causal['confirmed_scores209']=obj('confirmed_scores209.json')
+    if Path('confirmed14.json').exists():causal['confirmed14']=obj('confirmed14.json')
+    if causal:safe_numbers(causal);emit('results/temporal_scores.json',causal)
     files=sorted(q for q in root.rglob('*')if q.is_file())
     put('PUBLIC.sha256',''.join(hashlib.sha256(q.read_bytes()).hexdigest()+'  '+q.relative_to(root).as_posix()+'\n' for q in files))
     print('public files',len(files)+1,'code',len(PY),'bytes',sum(q.stat().st_size for q in files))
