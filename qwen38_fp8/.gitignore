@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/*.py
+!/README.md
+!/requirements.txt
+!/checkpoint.json
+!/comparison.json
+!/provenance.json
+!/results/
+!/results/*.json
+!/PUBLIC.sha256
