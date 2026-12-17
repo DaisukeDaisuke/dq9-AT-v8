@@ -1,0 +1,11 @@
+# CPython 3.12. Install the suitable PyTorch build first.
+torch==2.8.0
+transformers==5.8.0
+numpy==2.3.5
+scipy==1.17.0
+Pillow==13.0.0
+opencv-python-headless==5.1.0.95
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface_hub==1.33.0
+reportlab==4.4.10

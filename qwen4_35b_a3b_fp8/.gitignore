@@ -1,0 +1,11 @@
+*
+!/.gitignore
+!/*.py
+!/README.md
+!/requirements*.txt
+!/fingerprint20.json
+!/compare_hashes.json
+!/baseline10.json
+!/results/
+!/results/*.json
+!/PUBLIC.sha256
