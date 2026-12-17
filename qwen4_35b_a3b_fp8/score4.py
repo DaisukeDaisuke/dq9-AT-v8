@@ -37,14 +37,31 @@ def cases(rows,d):
 def check_prior(r,d):
     def ids(row):return [(c,b)for c,s,b in row['pred']]
     return sum(ids(v)!=ids(d[k])for k,v in r.items())
+def transitions(rows,base,other):
+    def events(d):
+        errors={};truth_hits=set()
+        for w in rows:
+            k=wire(w);p=[a for a in d[k]['pred']if a[0]==3];g=[a for a in truth(w)if a[0]==3]
+            t=match(g,p,'typed_point')
+            truth_hits.update((k,i)for i,j in t)
+            if len(p)>len(t):errors[k]=len(p)-len(t)
+        return errors,truth_hits
+    a,x=events(base);b,y=events(other)
+    return dict(old_error_times=len(a),new_error_times=len(b),common_error_times=len(set(a)&set(b)),
+        vanished_error_times=len(set(a)-set(b)),introduced_error_times=len(set(b)-set(a)),
+        lost_metal=len(x-y),recovered_metal=len(y-x))
 def adjacent(path):
     values=read(path)
     first=read('previous/patch_new_truth.json');corrected=read('previous/patch_review_truth.json')
     sch=read('patch_new/schedule.json');assert set(values)=={r['key']for r in sch}and len(values)==22
+    extra_path=path.with_name(path.name.replace('_neighbours','_support_neighbours'))
+    if extra_path.exists():
+        supported=read(extra_path)
+        for k in values:values[k]['20']['supported']=supported[k]['pred']
     out={}
     for view in ('all_review','excluding_two','initial'):
         for layer in (10,20):
-            for mode in ('raw','confirmed'):
+            for mode in ('raw','confirmed','supported'):
                 if mode not in next(iter(values.values()))[str(layer)]:continue
                 s=np.zeros(3,int)
                 for row in sch:
@@ -72,15 +89,24 @@ def run():
                     side['prior_differences_'+mode]=check_prior(old[mode],groups[key])
         ad=Path(name+'_neighbours.json')
         if ad.exists():side[name+'_adjacent_metal']=adjacent(ad)
+    for version in ('q4','q38'):
+        if Path(version+'_support.json').is_file():
+            groups[version+'_20_supported']=read(version+'_support.json')
     for k,d in groups.items():
         results[k]=dict(combined220=group(rr,d),paired209=group(full,d))
         private[k]=cases(rr,d)
+        results[k]['metal_vs_old_raw']=transitions(rr,old['raw'],d)
+        results[k]['metal_vs_old_confirmed']=transitions(rr,old['confirmed'],d)
         r=results[k]['combined220']
         print(k,'center',triple(r['center']),'metal',r['metal'],'IoU',triple(r['iou03']),'location',r['location_only'])
     for mode in ('raw','confirmed'):
         for left,right in [('published_38_10','q4_10'),('published_38_10','q4_20'),('q38_20','q4_20'),('q4_10','q4_20'),('q38_10','q38_20')]:
             a,b=left+'_'+mode,right+'_'+mode
             if a in groups and b in groups:side[a+'_to_'+b]=compare(rr,groups[a],groups[b])
+    if 'q38_20_supported' in groups and 'q4_20_supported' in groups:
+        side['supported_38_vs_4']=compare(rr,groups['q38_20_supported'],groups['q4_20_supported'])
+    if 'q4_20_supported' in groups:
+        side['q4_20_confirmation_to_support']=compare(rr,groups['q4_20_confirmed'],groups['q4_20_supported'])
     Path('q4_scores.json').write_text(json.dumps(dict(all=results,checks=side),indent=1))
     Path('private_cases.json').write_text(json.dumps(private,indent=1))
 if __name__=='__main__':run()

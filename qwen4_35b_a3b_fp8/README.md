@@ -66,3 +66,45 @@ python3 control38.py
 python3 score4.py
 ~~~
 
+
+## 同じ結果を検査する補助コード
+
+test_fetch4.py は標準ライブラリだけで動く。HTTP 200の拒否、範囲違い、短すぎる/長すぎる本文、非メタデータへの無範囲アクセス拒否などを確認。Q4STORE を設定してある場合は、その中の本物の20層ファイルから10層相当の全123テンソルのハッシュも検算する。20層をもう一度取得する必要はない。audit_inputs.py は同じ入力パックを2つの実行環境で読み、モデル入力を比べる。公式の画像処理ライブラリは3.8で5.8.0、4で5.27.1だが、参照191と実画面226の入力がすべてバイト一致した。
+
+~~~sh
+python3 test_fetch4.py
+# 旧3.8の環境でのみ
+python3 audit_inputs.py 38
+# Qwen4の環境で
+python3 audit_inputs.py 4
+python3 audit_inputs.py check
+~~~
+
+transfer4.py は旧見逃し画面で事前固定した1セルを使い、現在と過去ペアでの各Attention/MLPの残差を、正負の同じ参照方向に分解し、後半最大の正寄与を持つ枝をクエリ側で1本だけ遮断する事後検査。transfer_rocks.py は同じ枝を岩・遮蔽物の誤報事例でも検査。いずれも参照側は固定し、パラメータの変更はしない。誤報事例の診断には事前計算済みの q4_fields.json と history/ が必要。
+
+~~~sh
+python3 transfer4.py --cache local_gallery
+python3 transfer_rocks.py --cache local_gallery
+python3 transfer_rocks.py --cache local_gallery --occlusion
+~~~
+
+support4.py は結果を見てから設計した別の外部確認。20層で「！」と過去の確認を通ったID 3の枠について、10層の現在画像で同種の1セル以上が枠内に存在する場合だけ残す。既定の弱いセル条件（正例類似度0.35以上、相対差0.075以上）をそのまま使い、連結成分の選抜より前の結果を使用。モデル内部の判断でも独立の汎化検証でもない。detect4.py の既定版は変更しない。
+
+~~~sh
+# 一回の順伝播から10層・20層を読み、必要なときに過去ペアを1回追加
+python3 support4.py --cache local_gallery --fields old_500ms.png current.png --out private_support.json
+# 保存済みの旧出力を検査する場合のみ。追加22時点も検査する場合は --neighbours を付ける
+python3 support4.py --cache local_gallery
+python3 test_support4.py --cache local_gallery
+python3 score4.py
+python3 evidence4.py
+~~~
+
+test_support4.py は4つの診断画面をラベル参照なしの実行経路に通し、保存値と比較。evidence4.py は個人用の誤報確認PDFを生成、PDFや画像は公開しない。公開側 results/ の数値から再採点するには、同じ私有パックを復元したディレクトリで cp results/*.json . を実行。隣接画面の q4_neighbours.json と q38_neighbours.json は別の私有採点表が必要。同じ映像の近隣フレームは独立な個体ではない。
+
+
+追加照合を同じ条件で3.8にも適用する場合は、3.8環境で control38.py を完了してから support38.py を実行。隣接画面があれば --neighbours を付ける。過去の公式3.8用 gallery10.py の非公開出力を --gallery で再利用できるが、指定しなければ191枚から作り直す。採点は両方の出力を置いた後、score4.py を再実行する。
+
+## 同一映像の主比較
+
+主評価は220時点・130対象、同種かつ出力中心が目視枠内、正解／余計／見逃し。3.8・10層→4・10層で単画像メタルは8/5/1→8/8/1、3.8・20層→4・20層は9/14/0→9/27/0。「！」と過去確認後のメタルは10層で8/0/1→6/0/3、20層で9/5/0→9/10/0。メタル誤報を減らす目的では単純置換を推奨しない。ただし20層の過去確認後に限って全種の合計は122/37/8→125/32/5に改善。候補の取り方と何を誤報とするかは分けて比較する。事後の投票追加は本比較とは別。
